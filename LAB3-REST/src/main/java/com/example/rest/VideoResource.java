@@ -13,6 +13,14 @@ import com.example.rest.security.JwtUtil;
 public class VideoResource {
 
     private VideoDAO videoDAO = new VideoDAO();
+    private com.example.rest.dao.UsuarioDAO usuarioDAO = new com.example.rest.dao.UsuarioDAO();
+
+    @GET
+    @Path("/health")
+    @Produces(MediaType.TEXT_PLAIN)
+    public String health() {
+        return "VideoResource is up";
+    }
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -53,11 +61,12 @@ public class VideoResource {
 
     @POST
     @Path("/login")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response login(@FormParam("user") String user, @FormParam("pass") String pass) {
+    public Response Login(@FormParam("username") String username, @FormParam("password") String password) {
         // Verification if the user is in the database
-        if ("admin".equals(user) && "1234".equals(pass)) {
-            String token = JwtUtil.generateToken(user);
+        if (usuarioDAO.validateUser(username, password)) {
+            String token = JwtUtil.generateToken(username);
             // Send the JSON format asked : {"JWT": "..."}
             return Response.ok("{\"JWT\":\"" + token + "\"}").build();
         }

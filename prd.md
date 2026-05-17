@@ -1,66 +1,67 @@
-# Product Requirements Document (PRD) - ISDCM Entrega 2
+# Product Requirements Document (PRD) - ISDCM Entrega 3: Aplicaciones Web Seguras
 
 ## 1. Overview
-This document outlines the requirements and development plan for "Entrega 2" of the ISDCM Lab. The primary objective is to enhance the existing web application (from Entrega 1) by adding video playback capabilities and migrating video search and view-count update logic to a decoupled, RESTful web service.
+This document outlines the requirements for "Entrega 3" of the ISDCM Lab. The primary objective is to secure the existing video management application (from Entrega 2) using standard security protocols and cryptographic techniques.
 
-## 2. Architecture & Strategy
-As defined by the project requirements, the system will adopt a decoupled architecture:
-*   **Frontend Web Application (Client):** The existing application in `LAB2` will be updated. The direct database access for video search and playback will be replaced by a controller (`servletREST.class`) that acts as a REST client. It will consume the new REST service.
-*   **REST Web Service (Server):** A new Jakarta EE web application will be created within the `LAB2` workspace. This service will contain the business logic, the model (`Video.java`), and direct access to the database (`DB Sistema`).
+## 2. Core Security Pillars
 
-## 3. Core Features
-### 3.1. Video Playback (Frontend)
-*   **Player:** Implement a video player on the frontend (`reproduccion.jsp`). A standard HTML5 `<video>` tag will be used for simplicity, though libraries like Video.js can be evaluated as an alternative.
-*   **Integration:** The application must allow playing videos listed in the search results.
+### 2.1. Transport Security (HTTPS)
+*   **Goal:** Secure all communication between the client (browser) and the server (Tomcat/Glassfish).
+*   **Requirement:** Configure an SSL/TLS connector on port **8443**.
+*   **Certificate:** Generate a self-signed certificate using Java `keytool` (alias: `isdcm`).
+*   **Integration:** Update the Frontend application to communicate with the REST service over HTTPS.
 
-### 3.2. RESTful Web Service
-*   **Search Operations:** Retrieve videos based on:
-    *   Title
-    *   Author
-    *   Creation Date (supporting year, month/year, and day/month/year combinations).
-*   **View Count Update:** Increment the reproduction count of a video each time it is played.
-*   **Database Access:** The REST service is solely responsible for interacting with the database for video data. The frontend must not access the video tables directly for these operations.
+### 2.2. Content Protection (Encryption)
+*   **Multimedia Encryption:**
+    *   Implement methods to **encrypt** and **decrypt** video files (or any digital content) stored on the server.
+    *   Use the `javax.crypto` package (e.g., `AES` algorithm).
+*   **XML Security (Metadata):**
+    *   Protect Digital Item XML files (containing video metadata).
+    *   Use **XML Encryption** (Apache Santuario / `xmlsec` library) to encrypt specific elements or the entire document.
+    *   Support both encryption and decryption of metadata.
 
-## 4. API Design (Draft)
-To satisfy the grading rubric which evaluates the use of **GET**, **POST**, and **PUT** methods, the API will be designed as follows:
+### 2.3. Identity & Authentication (JSON Web Token - JWT)
+*   **Goal:** Implement stateless authentication for the REST service.
+*   **Login Operation:**
+    *   Add a `POST /api/videos/login` endpoint.
+    *   Consumes: `application/x-www-form-urlencoded` (parameters: `username`, `password`).
+    *   Produces: `application/json` containing the JWT.
+*   **JWT Specification:**
+    *   Must include standard claims (`sub`, `iat`, `exp`).
+    *   Suggested library: `jjwt` (version 0.7.0 recommended by PDF for VM compatibility).
+    *   Verification: The generated token should be verifiable via tools like [jwt.io](https://jwt.io/).
+*   **Advanced Protection (Optional):**
+    *   Use the `jose4j` library for JWS, JWE, JWA, or JWK operations.
+    *   Usage must be explained in the project report.
 
-*   `GET /api/videos`: Search for videos. Accepts optional query parameters (`title`, `author`, `year`, `month`, `day`). Returns JSON.
-*   `POST /api/videos/{id}/play`: Increment the reproduction count for a specific video. (Action-oriented, non-idempotent).
-*   `PUT /api/videos/{id}`: Update specific fields of a video (e.g., if we want to pass the exact new reproduction count or other metadata, providing an idempotent update option). 
+## 3. Technical Requirements & Dependencies
 
-*Note: The exact usage of POST vs PUT for the view counter will be finalized during implementation to ensure both are meaningfully used in accordance with the rubric.*
+### 3.1. Libraries
+*   **XML Security:** `org.apache.santuario:xmlsec:1.5.8`.
+*   **JWT:** `io.jsonwebtoken:jjwt:0.7.0`.
+*   **JOSE:** `org.bitbucket.b_c:jose4j`.
+*   **J2EE:** Jakarta EE 9+ / Java 17.
 
-## 5. Development Plan & Milestones
+### 3.2. Configuration
+*   **Tomcat `server.xml`:** Must be updated for port 8443.
+*   **Maven Plugins (Mandatory for VM):**
+    *   `maven-compiler-plugin`: **3.10.1**
+    *   `maven-war-plugin`: **3.3.2**
+*   **Maven:** `pom.xml` files must include the new security dependencies.
 
-### Milestone 1: Project Restructuring & REST Service Setup
-*   **Task 1.1:** Restructure the `LAB2` directory to accommodate two logical components (e.g., separating the frontend app and creating a new Maven module for the REST API `LAB2-REST`).
-*   **Task 1.2:** Initialize the Jakarta EE 9+ JAX-RS project for the REST service.
-*   **Task 1.3:** Configure dependencies (Jersey/Resteasy, JSON binding, DB drivers).
-*   **Task 1.4:** Create a basic ping endpoint (`GET /api/ping`) to verify the REST service is running.
+## 4. Implementation Strategy
 
-### Milestone 2: REST API Implementation (Model & Database)
-*   **Task 2.1:** Migrate or replicate the `Video` model to the REST service.
-*   **Task 2.2:** Implement database connectivity (JDBC/JPA) within the REST service.
-*   **Task 2.3:** Write Data Access Object (DAO) methods for:
-    *   Searching videos by dynamic criteria (title, author, date parts).
-    *   Updating the reproduction count of a video.
+### Phase 1: Transport & Authentication
+1. Generate keystore and configure Tomcat SSL.
+2. Update `LAB3-REST` login endpoint to meet PDF specs and issue JWTs.
+3. Update `LAB3-Frontend` to use HTTPS for API calls.
 
-### Milestone 3: REST API Controllers (Endpoints)
-*   **Task 3.1:** Implement the `GET /api/videos` endpoint with query parameter parsing for the search logic.
-*   **Task 3.2:** Implement the endpoint to update the view count (using `POST` and/or `PUT` to fulfill the rubric).
-*   **Task 3.3:** Test the REST API independently using tools like `curl` or Postman.
+### Phase 2: Cryptographic Services
+1. Implement `CryptoUtils` for AES file encryption.
+2. Implement `XmlCryptoUtils` using Apache Santuario for XML encryption.
+3. Integrate these services into the Video management workflow using `didlFilm1.xml` as a metadata template.
 
-### Milestone 4: Frontend Updates (Entrega 1 modifications)
-*   **Task 4.1:** Create `servletREST.java` in the frontend application to act as the HTTP client that communicates with the REST API.
-*   **Task 4.2:** Refactor the search view (`busqueda.jsp` and related servlets) to route requests through `servletREST` instead of querying the DB directly.
-*   **Task 4.3:** Implement the video player view (`reproduccion.jsp`).
-*   **Task 4.4:** Integrate the view count update trigger when a video is played, calling the appropriate REST endpoint via the controller.
-
-### Milestone 5: Integration, Testing & Documentation
-*   **Task 5.1:** Perform end-to-end testing (search -> click video -> play -> verify DB view count updated via REST).
-*   **Task 5.2:** Ensure strict separation of concerns (Frontend does not bypass REST for video operations).
-*   **Task 5.3:** Draft the required report (`informe.md`/PDF) detailing:
-    *   The chosen HTTP methods.
-    *   Format and mechanisms of input parameters (URL query params, path variables).
-    *   Output formats (JSON).
-    *   Architectural decisions and any extra features implemented.
+### Phase 3: Validation
+1. Verify HTTPS connection in browser (handling self-signed warnings).
+2. Validate JWT structure and signature.
+3. Verify that encrypted files/XMLs are unreadable without the correct decryption key.

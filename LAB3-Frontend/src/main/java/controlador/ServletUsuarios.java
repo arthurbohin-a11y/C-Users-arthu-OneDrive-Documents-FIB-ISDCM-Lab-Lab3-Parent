@@ -49,13 +49,15 @@ public class ServletUsuarios extends HttpServlet {
                 return;
             }
 
-            boolean ok = Usuario.registrar(
+            int status = Usuario.registrar(
                     nombre, apellidos, email, username, password);
 
-            if (ok)
+            if (status == 1)
                 request.setAttribute("mensaje", "Usuario registrado correctamente");
-            else
+            else if (status == 0)
                 request.setAttribute("mensaje", "Error: el usuario ya existe");
+            else
+                request.setAttribute("mensaje", "Error de base de datos: comprueba que el servidor Derby esté activo y las tablas creadas.");
 
             RequestDispatcher rd = request.getRequestDispatcher("/vista/resultado.jsp");
             rd.forward(request, response);
@@ -76,9 +78,9 @@ public class ServletUsuarios extends HttpServlet {
                 return;
             }
 
-            boolean ok = Usuario.login(username, password);
+            int status = Usuario.loginStatus(username, password);
 
-            if (ok) {
+            if (status == 1) {
 
                 HttpSession session = request.getSession();
                 session.setAttribute("usuario", username);
@@ -86,13 +88,14 @@ public class ServletUsuarios extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/vista/registroVid.jsp");
                 return;
 
+            } else if (status == 0) {
+                request.setAttribute("mensaje", "Login incorrecto: usuario o contraseña erróneos");
             } else {
-
-                request.setAttribute("mensaje", "Login incorrecto");
-
-                RequestDispatcher rd = request.getRequestDispatcher("/vista/resultado.jsp");
-                rd.forward(request, response);
+                request.setAttribute("mensaje", "Error de conexión con la base de datos.");
             }
+
+            RequestDispatcher rd = request.getRequestDispatcher("/vista/resultado.jsp");
+            rd.forward(request, response);
         }
     }
 }

@@ -4,7 +4,7 @@
     <data-source source="LOCAL" name="Apache Derby (Embedded)" uuid="e8c10a69-ea2e-4d6b-a793-60140f50579d">
       <driver-ref>derby.embedded</driver-ref>
       <synchronize>true</synchronize>
-      <jdbc-driver>org.apache.derby.jdbc.EmbeddedDriver</jdbc-driver>
+      <jdbc-driver>org.apache.derby.jdbc.ClientDriver</jdbc-driver>
       <jdbc-url>jdbc:derby://localhost:1527/pr2;create=true;create=true</jdbc-url>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>

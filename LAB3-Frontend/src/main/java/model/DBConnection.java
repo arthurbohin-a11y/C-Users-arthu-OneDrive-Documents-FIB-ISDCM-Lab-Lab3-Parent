@@ -12,7 +12,7 @@ public class DBConnection {
             Class.forName("org.apache.derby.jdbc.ClientDriver");
 
             conn = DriverManager.getConnection(
-                    "jdbc:derby://localhost:1527/pr2",
+                    "jdbc:derby://localhost:1527/pr2;create=true",
                     "pr2",
                     "pr2"
             );

@@ -28,8 +28,12 @@ public class VideoDAO {
             sql.append(" AND DAY(fecha_creacion) = ?");
         }
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) {
+                System.err.println("Error: Could not establish database connection.");
+                return videos;
+            }
+            try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             
             int paramIndex = 1;
             if (title != null && !title.isEmpty()) {
@@ -52,6 +56,7 @@ public class VideoDAO {
             while (rs.next()) {
                 videos.add(mapResultSetToVideo(rs));
             }
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -60,10 +65,12 @@ public class VideoDAO {
 
     public boolean incrementReproductions(int id) {
         String sql = "UPDATE videos SET reproducciones = reproducciones + 1 WHERE id = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return false;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, id);
+                return ps.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -72,13 +79,15 @@ public class VideoDAO {
 
     public boolean update(Video video) {
         String sql = "UPDATE videos SET titulo = ?, autor = ?, descripcion = ? WHERE id = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, video.getTitulo());
-            ps.setString(2, video.getAutor());
-            ps.setString(3, video.getDescripcion());
-            ps.setInt(4, video.getId());
-            return ps.executeUpdate() > 0;
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return false;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, video.getTitulo());
+                ps.setString(2, video.getAutor());
+                ps.setString(3, video.getDescripcion());
+                ps.setInt(4, video.getId());
+                return ps.executeUpdate() > 0;
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -87,12 +96,14 @@ public class VideoDAO {
 
     public Video findById(int id) {
         String sql = "SELECT * FROM videos WHERE id = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                return mapResultSetToVideo(rs);
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) return null;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, id);
+                ResultSet rs = ps.executeQuery();
+                if (rs.next()) {
+                    return mapResultSetToVideo(rs);
+                }
             }
         } catch (SQLException e) {
             e.printStackTrace();

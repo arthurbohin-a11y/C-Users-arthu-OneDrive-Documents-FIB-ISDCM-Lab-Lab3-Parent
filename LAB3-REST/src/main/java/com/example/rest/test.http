@@ -1,4 +1,4 @@
 POST http://localhost:8080/LAB3-REST/api/videos/login
 Content-Type: application/x-www-form-urlencoded
 
-user=admin&pass=1234
+username=admin&password=1234

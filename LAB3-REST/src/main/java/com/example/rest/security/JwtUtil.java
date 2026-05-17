@@ -2,14 +2,11 @@ package com.example.rest.security;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
-import java.security.Key;
 import java.util.Date;
 
 public class JwtUtil {
-    // secret key generated for HS512
+    // secret key for HS512 (must be at least 64 bytes/512 bits for HS512)
     private static final String SECRET = "my_secret_key_ultra_confidential_for_the_project_isdcm_2026_upc_barcelona";
-    private static final Key KEY = Keys.hmacShaKeyFor(SECRET.getBytes());
 
     public static String generateToken(String username) {
         long nowMillis = System.currentTimeMillis();
@@ -22,7 +19,7 @@ public class JwtUtil {
                 .setSubject(username)        // "sub"
                 .setIssuedAt(now)            // "iat"
                 .setExpiration(exp)          // "exp"
-                .signWith(KEY, SignatureAlgorithm.HS512)
+                .signWith(SignatureAlgorithm.HS512, SECRET.getBytes())
                 .compact();
     }
 }
